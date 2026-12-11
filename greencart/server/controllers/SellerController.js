@@ -1,6 +1,19 @@
 import jwt from "jsonwebtoken";
 
 
+const getCookieOptions = (includeMaxAge = true) => {
+    const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+    const options = {
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? "none" : "strict",
+    };
+    if (includeMaxAge) {
+        options.maxAge = 7 * 24 * 60 * 60 * 1000;
+    }
+    return options;
+};
+
 //Login Seller : api/seller/login
 
 export const sellerLogin = async (req, res) => {
@@ -10,12 +23,7 @@ export const sellerLogin = async (req, res) => {
        if(password === process.env.SELLER_PASSWORD && email === process.env.SELLER_EMAIL){
          const token = jwt.sign({id:"", email}, process.env.JWT_SECRET,{expiresIn:"7d"} );
         
-         res.cookie('sellerToken', token,{
-            httpOnly : true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000 ,
-         });
+         res.cookie('sellerToken', token, getCookieOptions());
          return res.json({success:true, message:"Logged In"});
         }else{
         return res.json({success: false, message: "Invalid Credentials"});
@@ -43,11 +51,7 @@ export const isSellerAuth = async (req, res) => {
 
 export const sellerLogout = async (req, res) => {
     try {
-        res.clearCookie('sellerToken',{
-            httpOnly : true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-        });
+        res.clearCookie('sellerToken', getCookieOptions(false));
         return res.json({success: true, message: "Logged Out"});
     } catch (error) {
         console.log(error);

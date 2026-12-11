@@ -3,6 +3,19 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 
+const getCookieOptions = (includeMaxAge = true) => {
+    const isProduction = process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+    const options = {
+        httpOnly: true, // prevent Javascript to access cookie
+        secure: isProduction, // Use secure cookie in production
+        sameSite: isProduction ? "none" : "strict", // Cross-site cookies on HTTPS in production
+    };
+    if (includeMaxAge) {
+        options.maxAge = 7 * 24 * 60 * 60 * 1000; // cookie expire time
+    }
+    return options;
+};
+
 //Register User : /api/user/register
 export const register = async (req, res) => {
     try {
@@ -21,12 +34,7 @@ export const register = async (req, res) => {
 
          const token = jwt.sign({id:newUser._id}, process.env.JWT_SECRET,{expiresIn:"7d"} );
         
-        res.cookie('token', token,{
-            httpOnly : true,// prevent Javascript to accesss cookie
-            secure: process.env.NODE_ENV === 'production',// Use secure cookie in production
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',// CSRF protection
-            maxAge: 7 * 24 * 60 * 60 * 1000 // cookie expire time
-        })
+        res.cookie('token', token, getCookieOptions());
           
         return res.json({success:true, user: {email: newUser.email, name: newUser.name}});
     } catch (error) {
@@ -59,12 +67,7 @@ export const loginUser = async (req, res) => {
 
         const token = jwt.sign({id:existingUser._id}, process.env.JWT_SECRET,{expiresIn:"7d"} );
         
-        res.cookie('token', token,{
-            httpOnly : true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000 ,
-        })
+        res.cookie('token', token, getCookieOptions());
           
         return res.json({success:true, user: {email: existingUser.email, name: existingUser.name}});
     } catch (error) {
@@ -93,11 +96,7 @@ export const isAuth = async (req, res) => {
 
 export const logout = async (req, res) => {
     try {
-        res.clearCookie('token',{
-            httpOnly : true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'strict',
-        });
+        res.clearCookie('token', getCookieOptions(false));
         return res.json({success: true, message: "Logged Out"});
     } catch (error) {
         console.log(error);
